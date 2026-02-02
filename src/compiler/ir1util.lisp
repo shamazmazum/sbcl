@@ -53,6 +53,16 @@
         (setf (node-next (block-last block)) nil)
         block))))
 
+
+;; Find the node's dest bypassing casts.
+(defun node-principal-dest (node)
+  (declare (type node node))
+  (labels ((%go (node)
+             (let ((dest (node-dest node)))
+               (if (cast-p dest)
+                   (node-principal-dest dest)
+                   dest))))
+    (%go node)))
 ;;;; lvar use hacking
 
 ;;; Return a list of all the nodes which use LVAR.

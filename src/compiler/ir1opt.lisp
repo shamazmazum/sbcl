@@ -219,21 +219,36 @@
   (let* ((derived-values-type (node-derived-type node))
          (derived-type (single-value-type derived-values-type)))
     (if (ref-p node)
-        (let ((leaf (ref-leaf node)))
+        (let ((leaf (ref-leaf node))
+              (cons-type (specifier-type 'cons)))
           (if (and (basic-var-p leaf)
                    (cdr (leaf-refs leaf)))
-              (coerce-to-values
-               (if (eq :declared (leaf-where-from leaf))
-                   (let ((leaf-type (leaf-type leaf))
-                         (cons-type (specifier-type 'cons)))
-                     ;; If LEAF-TYPE is (or null some-cons-type) and
-                     ;; DERIVED-TYPE is known to be non-null, use
-                     ;; SOME-CONS-TYPE in that case, because a cons
-                     ;; can't become null.
-                     (if (csubtypep derived-type cons-type)
-                         (type-intersection leaf-type cons-type)
-                         leaf-type))
-                   (conservative-type derived-type)))
+              (or (and
+                   ;; Works only for conses
+                   (csubtypep derived-type cons-type)
+                   ;; All functions for which this var is an arg are
+                   ;; pure.
+                   (every
+                    (lambda (ref)
+                      (let ((dest (node-principal-dest ref)))
+                        (and (combination-p dest)
+                             (flushable-combination-p dest))))
+                    (leaf-refs leaf))
+                   ;; This var is not assigned to and we have no
+                   ;; other dests.
+                   (null (basic-var-sets leaf))
+                   derived-values-type)
+                  (coerce-to-values
+                   (if (eq :declared (leaf-where-from leaf))
+                       (let ((leaf-type (leaf-type leaf)))
+                         ;; If LEAF-TYPE is (or null some-cons-type) and
+                         ;; DERIVED-TYPE is known to be non-null, use
+                         ;; SOME-CONS-TYPE in that case, because a cons
+                         ;; can't become null.
+                         (if (csubtypep derived-type cons-type)
+                             (type-intersection leaf-type cons-type)
+                             leaf-type))
+                       (conservative-type derived-type))))
               derived-values-type))
         derived-values-type)))
 
