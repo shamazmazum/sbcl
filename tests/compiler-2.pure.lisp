@@ -4772,6 +4772,39 @@
        0))
    (eql 0)))
 
+(with-test (:name :cons-conservative-type)
+  (macrolet ((do-check (type &body bindings)
+               `(assert-type
+                 (lambda (x)
+                   (let* (,@bindings)
+                     (declare (type (function ((cons fixnum fixnum))
+                                              (values t &optional))
+                                    f))
+                     (funcall f x)))
+                 ,type)))
+    (do-check fixnum
+      (f (lambda (cons)
+           (logand (car cons)
+                   (cdr cons)))))
+    (do-check integer
+      (foo (lambda (x) x))
+      (f (lambda (cons)
+           (funcall foo cons)
+           (logand (car cons)
+                   (cdr cons)))))
+    (do-check integer
+      (f (lambda (cons)
+           (let ((foo cons))
+             (declare (special foo))
+             (logand (car cons)
+                     (cdr cons))))))
+    (do-check integer
+      (f (lambda (cons)
+           (let ((foo cons))
+             (setf (car foo) (random (expt 2 100)))
+             (logand (car foo)
+                     (cdr foo))))))))
+
 (with-test (:name :test-headers-lowtag-only)
   (checked-compile-and-assert
    ()
