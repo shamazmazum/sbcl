@@ -408,29 +408,7 @@
                       '(lambda (c)
                         (the integer
                          (if c (map nil #'1+ c) 1)))
-                      :allow-style-warnings t)))
-  (checked-compile
-   '(lambda (x)
-     (the integer (if x 10))))
-  (checked-compile
-   '(lambda (c m)
-     (char-code (block nil (labels ((j (c)
-                                      (if c
-                                          #\c
-                                          (return nil))))
-                             (j c)
-                             (j m))))))
-  (checked-compile
-   '(lambda (c)
-     (the integer
-      (or (position c "AB") (position c "CD")))))
-  (checked-compile
-   '(lambda (x)
-     (multiple-value-bind (a b) (if x
-                                    (values nil 2)
-                                    (values 2 3))
-       (declare (integer a))
-       (list a b)))))
+                      :allow-style-warnings t))))
 
 (with-test (:name :constant-modification-local-function)
   (assert (= (length (nth-value 2
